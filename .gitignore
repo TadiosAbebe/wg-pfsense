@@ -1,0 +1,14 @@
+node_modules/
+dist/
+data/
+.env
+.env.*
+!.env.example
+*.db
+*.db-*
+*.bak
+*.pem
+*.key
+*.log
+.DS_Store
+.claude/

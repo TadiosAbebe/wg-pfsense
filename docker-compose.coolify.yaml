@@ -1,0 +1,27 @@
+# For Coolify only; see docs/coolify.md. Anywhere else, use compose.yaml.
+services:
+  portal:
+    build: .
+    restart: unless-stopped
+    stop_grace_period: 45s # lets a change that is being written to pfSense finish
+    environment:
+      # Gives the service a domain and sends it to port 8080.
+      - SERVICE_URL_PORTAL_8080
+      # Coolify makes this once and keeps it. Save a copy outside Coolify.
+      - MASTER_KEY=${SERVICE_REALBASE64_32_MASTERKEY}
+      # Coolify's proxy reaches the portal from a private Docker address.
+      - TRUST_PROXY=${TRUST_PROXY:-uniquelocal}
+      - COOKIE_SECURE=true
+      - HOST=0.0.0.0
+      - PORT=8080
+      - DATABASE_PATH=/data/portal.db
+      # PUBLIC_URL is left out on purpose: SERVICE_URL_PORTAL_8080 can contain ":8080", which
+      # is not the address people open, and the portal would then refuse to sign anyone in.
+    volumes:
+      - portal-data:/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  portal-data:

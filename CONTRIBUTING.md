@@ -4,7 +4,7 @@ Open an issue before a large change, so we can agree on the approach first.
 
 ## Set up
 
-You need Node.js 22 or later and `openssl`. No pfSense is needed: `npm run dev:fake` runs two pretend firewalls.
+You need Node.js 22 or later and `openssl`. On Linux, `wireguard-tools` is worth installing too: without it, two tests that check against the real tools are skipped. No pfSense is needed: `npm run dev:fake` runs two pretend firewalls.
 
 ```
 npm install

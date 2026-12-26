@@ -10,13 +10,14 @@ import { parseConf } from "../src/services/import.ts";
 import { allocate, assertAvailable, nextFree } from "../src/services/ipam.ts";
 import { ruleSpec, name as nameSchema } from "../../shared/schemas.ts";
 import { canonical, contains, formatCidr, parseCidr } from "../../shared/ip.ts";
+import { WG_TOOLS } from "./helpers.ts";
 
 const T: FwTunnel = { name: "tun_wg0", enabled: true, descr: "Staff", listenPort: 51820, publicKey: "", mtu: 1420, addresses: ["10.0.0.1/24"] };
 const p = (...allowedIps: string[]): FwPeer => ({ publicKey: allowedIps.join(), enabled: true, tunnel: "tun_wg0", descr: "p", endpoint: null, port: null, keepalive: null, allowedIps });
 const cfg = (o: Partial<FwConfig> = {}): FwConfig => ({ version: "", settings: { enabled: true, interfaceGroup: "all" }, tunnels: [T], peers: [], rules: [], interfaces: [], aliases: [], ...o });
 
 describe("keys", () => {
-  it("derives the same public keys as the wg tool", () => {
+  it.skipIf(!WG_TOOLS)("derives the same public keys as the wg tool", () => {
     for (let i = 0; i < 20; i++) {
       const k = generatePrivateKey();
       expect(derivePublicKey(k)).toBe(execFileSync("wg", ["pubkey"], { input: k, encoding: "utf8" }).trim());

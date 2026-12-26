@@ -1,4 +1,5 @@
 import type { FastifyInstance } from "fastify";
+import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { buildApp, COOKIE, type Ctx } from "../src/app.ts";
 import { Vault } from "../src/crypto/vault.ts";
@@ -6,6 +7,9 @@ import { openDb, type Db } from "../src/db/index.ts";
 import type { RuleSpec, WorkspaceState } from "../../shared/types.ts";
 import { testCert } from "./cert.ts";
 import type { Fake } from "./fake-pfrest.ts";
+
+/** Whether to check against the real WireGuard tools. Always in CI, so that they cannot be skipped there unnoticed. */
+export const WG_TOOLS = !!process.env.CI || spawnSync("unshare", ["-rn", "sh", "-c", "command -v wg wg-quick && ip link add wgt type wireguard"]).status === 0;
 
 export const PW = "correct horse battery";
 export const enc = (pk: string) => Buffer.from(pk, "base64").toString("base64url");

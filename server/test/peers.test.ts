@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, expect, it } from "vitest";
 import { derivePublicKey } from "../src/crypto/wg.ts";
 import { baseState, peer, rule, startFake, tunnel, type Fake } from "./fake-pfrest.ts";
-import { enc, spec, startPortal, type Portal } from "./helpers.ts";
+import { enc, spec, startPortal, WG_TOOLS, type Portal } from "./helpers.ts";
 
 let fw: Fake, portal: Portal, ws: number;
 const url = (s = "") => `/api/workspaces/${ws}${s}`;
@@ -31,7 +31,7 @@ it("creates a working peer from just a name", async () => {
   expect(v).toMatchObject({ rules: [spec()], hasClientKey: true, status: "idle" });
 });
 
-it("produces a config that the wg tools accept, and serves its QR", async () => {
+it("produces a config that the wg tools accept, and serves its QR", async (ctx) => {
   await portal.owner.ok("PATCH", url("/defaults"), { endpointHost: "203.0.113.10" }); // an address, so nothing needs DNS
   const r = await create();
   const res = await portal.owner.raw("GET", url(`/peers/${enc(r.publicKey)}/config`));
@@ -42,6 +42,9 @@ it("produces a config that the wg tools accept, and serves its QR", async () => 
   expect(get("PublicKey")).toBe(fw.state.tunnels[0]!.publickey);
   expect(get("PresharedKey")).toBe(byName("Laptop")!.presharedkey);
   expect(get("Endpoint")).toBe("203.0.113.10:51820");
+  const svg = await portal.owner.raw("GET", url(`/peers/${enc(r.publicKey)}/qr`));
+  expect(svg.headers["content-type"]).toContain("svg");
+  if (!WG_TOOLS) return ctx.skip("the WireGuard tools are not available");
   const d = mkdtempSync(join(tmpdir(), "wgp-"));
   try {
     writeFileSync(join(d, "wgt.conf"), text, { mode: 0o600 });
@@ -51,8 +54,6 @@ it("produces a config that the wg tools accept, and serves its QR", async () => 
     expect(dump).toContain(r.publicKey);
     expect(dump).toContain("0.0.0.0/0,::/0");
   } finally { rmSync(d, { recursive: true }); }
-  const svg = await portal.owner.raw("GET", url(`/peers/${enc(r.publicKey)}/qr`));
-  expect(svg.headers["content-type"]).toContain("svg");
 });
 
 it("hits the right peer after ids shift on the firewall", async () => {

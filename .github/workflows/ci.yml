@@ -23,6 +23,8 @@ jobs:
           sudo apt-get install -y --no-install-recommends wireguard-tools
           sudo modprobe wireguard
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          # Ubuntu's profiles let these tools read only /etc/wireguard; the test uses a temporary folder.
+          sudo apparmor_parser --remove /etc/apparmor.d/wg /etc/apparmor.d/wg-quick
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
